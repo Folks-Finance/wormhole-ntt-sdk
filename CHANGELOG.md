@@ -1,5 +1,11 @@
 # @folks-finance/wormhole-ntt-sdk
 
+## 0.1.11
+
+### Patch Changes
+
+- c3075c7: Add `FolksBridge.read.transferCapacity`: amounts that can be transferred now without exceeding the rate limits
+
 ## 0.1.10
 
 ### Patch Changes
