@@ -53,6 +53,14 @@ export function getNttManagerContract(provider: AlgorandClient, appId: AVMContra
   });
 }
 
+// For readonly calls without a wallet: they are simulated, with the app account as sender
+export function getNttManagerReadContract(provider: AlgorandClient, appId: AVMContractId) {
+  return provider.client.getTypedAppClientById(NttManagerClient, {
+    appId,
+    defaultSender: getApplicationAddress(appId),
+  });
+}
+
 export function getNttManagerWithExecutorContract(provider: AlgorandClient, appId: AVMContractId, signer?: AVMSigner) {
   return provider.client.getTypedAppClientById(NttManagerWithExecutorClient, {
     appId,

@@ -34,8 +34,10 @@ import {
   assertTransferHasZeroDust,
   getNttChainToken,
   getNttTokenFromAddress,
+  getWrappedNttTokenId,
   isAddressAnNttToken,
   isNttTokenSupported,
+  isWrappedNttToken,
 } from "../../common/utils/token.js";
 import { FolksCore } from "../core/folks-core.js";
 
@@ -47,8 +49,56 @@ import type {
   PrepareManualInitiateTransferCall,
   PrepareTransferCall,
 } from "../../common/types/module.js";
-import type { FeePaymentToken, GasDropOffInstruction, ReferrerFee, NTTTokenId } from "../../common/types/ntt.js";
+import type {
+  FeePaymentToken,
+  GasDropOffInstruction,
+  NTTTokenId,
+  ReferrerFee,
+  TransferCapacity,
+} from "../../common/types/ntt.js";
 import type { Hex } from "viem";
+
+async function getOutboundCapacity(nttTokenId: NTTTokenId, chainId: FolksChainId): Promise<bigint> {
+  const { chainType, folksChainId } = getFolksChain(chainId);
+
+  switch (chainType) {
+    case ChainType.EVM: {
+      const { nttManagerAddress } = getNttChainToken<EVMChainType>(nttTokenId, folksChainId);
+      const provider = FolksCore.getProvider<EVMChainType>(folksChainId);
+      return await FolksEVMBridge.read.outboundCapacity(provider, nttManagerAddress);
+    }
+    case ChainType.AVM: {
+      const { nttManagerAddress } = getNttChainToken<AVMChainType>(nttTokenId, folksChainId);
+      const provider = FolksCore.getProvider<AVMChainType>(folksChainId);
+      return await FolksAVMBridge.read.outboundCapacity(provider, nttManagerAddress);
+    }
+    default:
+      return exhaustiveCheck(chainType);
+  }
+}
+
+async function getInboundCapacity(
+  nttTokenId: NTTTokenId,
+  chainId: FolksChainId,
+  sourceWormholeChainId: WormholeChainId,
+): Promise<bigint> {
+  const { chainType, folksChainId } = getFolksChain(chainId);
+
+  switch (chainType) {
+    case ChainType.EVM: {
+      const { nttManagerAddress } = getNttChainToken<EVMChainType>(nttTokenId, folksChainId);
+      const provider = FolksCore.getProvider<EVMChainType>(folksChainId);
+      return await FolksEVMBridge.read.inboundCapacity(provider, nttManagerAddress, sourceWormholeChainId);
+    }
+    case ChainType.AVM: {
+      const { nttManagerAddress } = getNttChainToken<AVMChainType>(nttTokenId, folksChainId);
+      const provider = FolksCore.getProvider<AVMChainType>(folksChainId);
+      return await FolksAVMBridge.read.inboundCapacity(provider, nttManagerAddress, sourceWormholeChainId);
+    }
+    default:
+      return exhaustiveCheck(chainType);
+  }
+}
 
 export const read = {
   async capabilities(): Promise<ExecutorCapabilities> {
@@ -155,6 +205,25 @@ export const read = {
       feePaymentToken,
       estimatedCost,
     };
+  },
+
+  // Above the outbound capacity a transfer fails on the source chain. Above the inbound capacity it succeeds on the
+  // source chain, but it is queued on the destination chain: someone must complete it after the rate limit duration.
+  async transferCapacity(
+    nttTokenId: NTTTokenId,
+    sourceChainId: FolksChainId,
+    destinationChainId: FolksChainId,
+  ): Promise<TransferCapacity> {
+    const { wormholeChainId: sourceWormholeChainId } = getFolksChain(sourceChainId);
+    const destNttTokenId = isWrappedNttToken(nttTokenId, sourceChainId)
+      ? getWrappedNttTokenId(nttTokenId, sourceChainId)
+      : nttTokenId;
+
+    const [outbound, inbound] = await Promise.all([
+      getOutboundCapacity(nttTokenId, sourceChainId),
+      getInboundCapacity(destNttTokenId, destinationChainId, sourceWormholeChainId),
+    ]);
+    return { outbound, inbound };
   },
 
   async history(address: GenericAddress, chainType: ChainType): Promise<Array<NTTOperation>> {
