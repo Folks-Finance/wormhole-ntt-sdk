@@ -1,5 +1,3 @@
-import { readContract } from "viem/actions";
-
 import { FOLKS_CHAIN_ID } from "../../../common/constants/chain.js";
 import { ChainType } from "../../../common/types/chain.js";
 import { TokenType, TransceiverType } from "../../../common/types/ntt.js";
@@ -8,7 +6,6 @@ import { getFolksChain } from "../../../common/utils/chain.js";
 import { exhaustiveCheck } from "../../../common/utils/exhaustive-check.js";
 import { calcReferrerFeeAmount } from "../../../common/utils/formulae.js";
 import { getNttChainToken } from "../../../common/utils/token.js";
-import { NttManagerAbi } from "../constants/abi/ntt-manager-abi.js";
 import { DEFAULT_TRANSCEIVER_INSTRUCTIONS } from "../constants/ntt.js";
 import { getPolygonFeeData } from "../helpers/polygon-gas.js";
 import { getEVMSignerAccount } from "../utils/chain.js";
@@ -23,7 +20,7 @@ import { getAllowanceStateOverride, getNttTokenAllowanceStateOverride } from "..
 
 import type { EVMAddress, GenericAddress } from "../../../common/types/address.js";
 import type { Quote } from "../../../common/types/api.js";
-import type { EVMChainType, FolksChainId, NTTChainEVM, WormholeChainId } from "../../../common/types/chain.js";
+import type { EVMChainType, FolksChainId, NTTChainEVM } from "../../../common/types/chain.js";
 import type { FeePaymentToken, ReferrerFee, NTTTokenId } from "../../../common/types/ntt.js";
 import type {
   PrepareManualCompleteTransferEVMCall,
@@ -31,29 +28,6 @@ import type {
   PrepareTransferEVMCall,
 } from "../types/module.js";
 import type { EstimateGasParameters, Client as EVMProvider, WalletClient as EVMSigner, Hex, StateOverride } from "viem";
-
-export const read = {
-  async outboundCapacity(provider: EVMProvider, nttManagerAddress: EVMAddress): Promise<bigint> {
-    return await readContract(provider, {
-      abi: NttManagerAbi,
-      address: nttManagerAddress,
-      functionName: "getCurrentOutboundCapacity",
-    });
-  },
-
-  async inboundCapacity(
-    provider: EVMProvider,
-    nttManagerAddress: EVMAddress,
-    sourceWormholeChainId: WormholeChainId,
-  ): Promise<bigint> {
-    return await readContract(provider, {
-      abi: NttManagerAbi,
-      address: nttManagerAddress,
-      functionName: "getCurrentInboundCapacity",
-      args: [sourceWormholeChainId],
-    });
-  },
-};
 
 export const prepare = {
   async manualInitiateTransfer(

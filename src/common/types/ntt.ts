@@ -115,14 +115,6 @@ export type GasDropOffInstruction = {
   recipient: GenericAddress;
 };
 
-// Amounts that can be transferred now without exceeding a rate limit, each in the token units of its chain
-export type TransferCapacity = {
-  // Amount that can leave the source chain
-  outbound: bigint;
-  // Amount that can arrive on the destination chain from the source chain
-  inbound: bigint;
-};
-
 export type ReferrerFee = {
   dbps: bigint;
   address: GenericAddress;

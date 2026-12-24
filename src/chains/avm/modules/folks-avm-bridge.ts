@@ -1,5 +1,5 @@
 import { bigIntToBytes, getApplicationAddress } from "algosdk";
-import { hexToBytes, maxUint256 } from "viem";
+import { hexToBytes } from "viem";
 
 import { ChainType } from "../../../common/types/chain.js";
 import { TokenType, TransceiverType } from "../../../common/types/ntt.js";
@@ -14,7 +14,6 @@ import { getAVMSignerAddress } from "../utils/chain.js";
 import {
   createOpUpTxn,
   getNttManagerContract,
-  getNttManagerReadContract,
   getNttManagerWithExecutorContract,
   getNttManagerWithTokenPaymentExecutorContract,
   getTransceiverManagerContract,
@@ -27,9 +26,8 @@ import { getLocalStateAsBytes, isAccountOptedIntoAsset } from "../utils/state.js
 
 import type { AVMAddress, AVMContractId, GenericAddress } from "../../../common/types/address.js";
 import type { Quote } from "../../../common/types/api.js";
-import type { AVMChainType, FolksChainId, NTTChainAVM, WormholeChainId } from "../../../common/types/chain.js";
+import type { AVMChainType, FolksChainId, NTTChainAVM } from "../../../common/types/chain.js";
 import type { FeePaymentToken, ReferrerFee, NTTTokenId } from "../../../common/types/ntt.js";
-import type { NttManagerClient } from "../constants/client/ntt-manager.client.js";
 import type { MessageToSend } from "../constants/client/transceiver-manager.client.js";
 import type {
   PrepareManualCompleteTransferAVMCall,
@@ -39,31 +37,6 @@ import type {
 import type { AlgorandClient } from "@algorandfoundation/algokit-utils";
 import type { BaseWallet as AVMSigner } from "@txnlab/use-wallet";
 import type { Hex } from "viem";
-
-// Capacity of a rate limit bucket. A duration of zero means the bucket has no limit.
-async function getBucketCapacity(nttManager: NttManagerClient, bucketId: Uint8Array): Promise<bigint> {
-  const [duration, capacity] = await Promise.all([
-    nttManager.getRateDuration({ args: [bucketId] }),
-    nttManager.getCurrentCapacity({ args: [bucketId] }),
-  ]);
-  return duration === 0n ? maxUint256 : capacity;
-}
-
-export const read = {
-  async outboundCapacity(provider: AlgorandClient, nttManagerAppId: AVMContractId): Promise<bigint> {
-    const nttManager = getNttManagerReadContract(provider, nttManagerAppId);
-    return await getBucketCapacity(nttManager, await nttManager.outboundBucketId());
-  },
-
-  async inboundCapacity(
-    provider: AlgorandClient,
-    nttManagerAppId: AVMContractId,
-    sourceWormholeChainId: WormholeChainId,
-  ): Promise<bigint> {
-    const nttManager = getNttManagerReadContract(provider, nttManagerAppId);
-    return await getBucketCapacity(nttManager, await nttManager.inboundBucketId({ args: [sourceWormholeChainId] }));
-  },
-};
 
 export const prepare = {
   async manualInitiateTransfer(
